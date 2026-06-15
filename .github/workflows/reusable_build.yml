@@ -403,14 +403,15 @@ jobs:
       - name: Download and extract ccache cache from s3
         id: restore-ccache-cache-s3
         if: inputs.use_ccache_cache == true &&
-            ( inputs.ccache_type != 'kernel' || inputs.upload_ccache_cache != true || (github.event_name != 'push' && github.event_name != 'workflow_dispatch'))
+            ( inputs.ccache_type != 'kernel' || inputs.upload_ccache_cache != true || github.repository_owner != 'openwrt' || (github.event_name != 'push' && github.event_name != 'workflow_dispatch'))
         working-directory: openwrt
+        env:
+          S3_LINK: ${{ vars.CCACHE_S3_PUBLIC_URL || 'https://s3-ccache.openwrt-ci.ansuel.com' }}
         run: |
-          S3_LINK=https://s3-ccache.openwrt-ci.ansuel.com
           CCACHE_TAR=${{ needs.setup_build.outputs.ccache_name }}.tar
 
-          if curl -o /dev/null -s --head --fail $S3_LINK/$CCACHE_TAR; then
-            wget -O - $S3_LINK/$CCACHE_TAR | tar -xf -
+          if curl -o /dev/null -s --head --fail "$S3_LINK/$CCACHE_TAR"; then
+            wget -O - "$S3_LINK/$CCACHE_TAR" | tar -xf -
             echo "cache-hit=true" >> $GITHUB_OUTPUT
           fi
 
@@ -439,7 +440,7 @@ jobs:
       - name: Restore ccache cache
         id: restore-ccache-cache
         if: inputs.use_ccache_cache == true &&
-            ( inputs.ccache_type != 'kernel' || inputs.upload_ccache_cache != true || (github.event_name != 'push' && github.event_name != 'workflow_dispatch')) &&
+            ( inputs.ccache_type != 'kernel' || inputs.upload_ccache_cache != true || github.repository_owner != 'openwrt' || (github.event_name != 'push' && github.event_name != 'workflow_dispatch')) &&
             steps.restore-ccache-cache-s3.outputs.cache-hit != 'true'
         uses: actions/cache/restore@v6
         with:
