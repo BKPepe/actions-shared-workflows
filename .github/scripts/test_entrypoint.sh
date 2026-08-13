@@ -40,6 +40,26 @@ is_opkg() {
 	[ "$PKG_MANAGER" = 'opkg' ]
 }
 
+# The kmods feed belongs to the exact kernel of the rootfs image. It can be
+# removed from the download server after the branch has moved to a newer kernel.
+# The update would fail then, and with it the tests of all packages. Without the
+# feed only packages that depend on a kernel module fail.
+drop_missing_kmods_feed() {
+	local list="$1"
+	local index="$2"
+
+	local url
+	url=$(grep -o 'http.*/kmods/.*' "$list") || return 0
+
+	# The exit code is the same for every HTTP error, so look for the 404
+	local output
+	output=$(wget --spider "$url$index" 2>&1) || true
+	echo "$output" | grep -q 'HTTP error 404' || return 0
+
+	warn "Skipping the kmods feed, it is gone from the server: $url"
+	sed -i '/\/kmods\//d' "$list"
+}
+
 check_hardcoded_paths() {
 	local file="$1"
 
@@ -270,6 +290,7 @@ if is_opkg; then
 	# it's possible to do it for the local feed only, which has signing removed.
 	# This fixes running CI tests.
 	sed -i '/check_signature/d' /etc/opkg.conf
+	drop_missing_kmods_feed /etc/opkg/distfeeds.conf /Packages.gz
 	opkg update
 	opkg install $TEST_PACKAGES
 elif is_apk; then
@@ -278,6 +299,7 @@ elif is_apk; then
 	# packages are allowed, and then installs dependencies of the tested
 	# packages from the online feeds instead.
 	echo "allow-untrusted" >> /etc/apk/config
+	drop_missing_kmods_feed /etc/apk/repositories.d/distfeeds.list ''
 	apk update
 	apk add $TEST_PACKAGES
 fi
