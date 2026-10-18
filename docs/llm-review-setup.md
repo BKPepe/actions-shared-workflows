@@ -108,7 +108,7 @@ concurrency:
 
 jobs:
   pr-review:
-    if: github.event_name == 'pull_request_target' && github.repository_owner == 'openwrt'
+    if: github.event_name == 'pull_request_target' && github.repository_owner == 'openwrt' && vars.LLM_ROUTINE_ID_PR != ''
     permissions: {}
     uses: openwrt/actions-shared-workflows/.github/workflows/reusable_llm-pr-review.yml@main
     with:
@@ -118,7 +118,7 @@ jobs:
       llm_routine_token: ${{ secrets.LLM_ROUTINE_TOKEN_PR }}
 
   nightly:
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.repository_owner == 'openwrt'
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.repository_owner == 'openwrt' && vars.LLM_ROUTINE_ID_NIGHTLY != ''
     permissions:
       pull-requests: read
     uses: openwrt/actions-shared-workflows/.github/workflows/reusable_llm-nightly-digest.yml@main
@@ -202,6 +202,8 @@ wrapper. New PRs then get their first review from the nightly digest.
 
 - **A run for a new PR fails and has no jobs.** GitHub blocks
   `pull_request_target`, see [Customising per repo](#customising-per-repo).
+- **The `pr-review` or `nightly` job is skipped.** The matching
+  `LLM_ROUTINE_ID_*` variable is empty or its name has a typo.
 - **`curl` returns 401.** Token is wrong or revoked. Regenerate.
 - **`curl` returns 404.** Routine ID is wrong, or the routine has been
   deleted. Check `LLM_ROUTINE_ID_*` variables.

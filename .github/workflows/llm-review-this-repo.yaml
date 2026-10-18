@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   nightly:
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.repository_owner == 'openwrt'
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.repository_owner == 'openwrt' && vars.LLM_ROUTINE_ID_NIGHTLY != ''
     permissions:
       pull-requests: read
     uses: ./.github/workflows/reusable_llm-nightly-digest.yml

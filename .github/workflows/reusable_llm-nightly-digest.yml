@@ -100,6 +100,15 @@ jobs:
           PR_NUMBERS: ${{ steps.prs.outputs.pr_numbers }}
         run: |
           set -euo pipefail
+          # required: true only makes the key mandatory, not its value
+          if [ -z "$ROUTINE_ID" ]; then
+            echo "::error::routine_id is empty, set it in the calling repository"
+            exit 1
+          fi
+          if [ -z "$ROUTINE_TOKEN" ]; then
+            echo "::error::llm_routine_token is empty, set it in the calling repository"
+            exit 1
+          fi
           PAYLOAD=$(jq -n \
             --arg repo        "$REPO" \
             --arg pr_numbers  "$PR_NUMBERS" \
