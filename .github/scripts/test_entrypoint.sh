@@ -156,6 +156,28 @@ check_linked_libs() {
 	return 0
 }
 
+# musl makes the code of a library writable for text relocations, but not the
+# code of a program. Such a program crashes before main().
+check_text_relocations() {
+	local file="$1"
+	local binary="Binary $file does not contain text relocations"
+	local library="Library $file contains text relocations"
+
+	if ! readelf -d "$file" 2>/dev/null | grep -q 'TEXTREL'; then
+		status_pass "$binary"
+		status_skip "$library"
+	elif is_program "$file"; then
+		status_fail "$binary"
+		status_skip "$library"
+		return 1
+	else
+		status_skip "$binary"
+		status_warn "$library"
+	fi
+
+	return 0
+}
+
 check_lib()	{
 	local file="$1"
 
@@ -257,6 +279,10 @@ do_generic_tests() {
 			status_warn "Binary $file is not stripped"
 		else
 			status_pass "Binary $file is stripped"
+		fi
+
+		if ! check_text_relocations "$file"; then
+			has_failure=1
 		fi
 
 		if ! check_linked_libs "$file"; then
