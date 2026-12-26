@@ -171,10 +171,15 @@ can either pass a static `extra_repos` value or add a similar pre-step.
 
 Cron time can be changed in the consumer wrapper. Default 03:00 UTC.
 
+The PR review can be left out. GitHub [blocks `pull_request_target`](https://gh.io/securely-using-pull_request_target#default-policy-for-pull_request_target)
+in public repositories by default, so it needs an event policy that allows
+this event. Without one, drop the trigger and the `pr-review` job from the
+wrapper. New PRs then get their first review from the nightly digest.
+
 ## Verifying
 
-1. Open a small test PR. Within ~1 minute, the PR-review routine should fire
-   and a review should appear.
+1. If the wrapper has the `pr-review` job, open a small test PR. Within
+   ~1 minute, the PR-review routine should fire and a review should appear.
 2. Manually trigger the nightly: *Actions → LLM Review → Run workflow*.
    This dispatches via `workflow_dispatch`. Watch the live session via the
    URL printed in the routine UI.
@@ -195,6 +200,8 @@ Cron time can be changed in the consumer wrapper. Default 03:00 UTC.
 
 ## Troubleshooting
 
+- **A run for a new PR fails and has no jobs.** GitHub blocks
+  `pull_request_target`, see [Customising per repo](#customising-per-repo).
 - **`curl` returns 401.** Token is wrong or revoked. Regenerate.
 - **`curl` returns 404.** Routine ID is wrong, or the routine has been
   deleted. Check `LLM_ROUTINE_ID_*` variables.
